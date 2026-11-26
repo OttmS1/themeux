@@ -1,0 +1,29 @@
+name = "spaceduck"
+wallpaper = "time.png"
+
+[alacritty]
+bg = "#0f111b"
+fg = "#ecf0c1"
+cursor = "#61ffca"
+separator = "#ecf0c1"
+opacity = 0.80
+
+[alacritty.normal]
+red = "#e33400"
+green = "#5ccc96"
+yellow = "#f2ce00"
+
+[alacritty.bright]
+red = "#ff6767"
+
+[polybar]
+bg = "#0f111b"
+fg = "#ecf0c1"
+primary = "#61ffca"
+accent = "#a277ff"
+purple = "#4F329F"
+cyan = "#00a3cc"
+
+[polybar.underline]
+color = "#00000000"
+thickness = 0

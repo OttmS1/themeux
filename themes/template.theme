@@ -1,0 +1,46 @@
+# Template for `themeux generate-from <wallpaper>`.
+#
+# This is a normal theme file (TOML) whose values may contain {{ expressions }}.
+# Generating a theme fills them in from a palette extracted from the wallpaper;
+# anything without {{ }} is copied as-is, so static options go here directly.
+#
+# Palette names:
+#   name, wallpaper, mode ("dark"/"light"), source (wallpaper's main color)
+#   background, surface_low, surface, surface_high, surface_highest
+#   foreground, foreground_dim, muted, subtle
+#   accent, accent_alt, accent3, on_accent, accent_container, selection, error
+#   red, orange, yellow, green, cyan, blue, purple
+#
+# Filters:  {{ accent | lighten 0.1 }}   {{ green | mix background 0.8 }}
+#   lighten N | darken N | saturate N | mix OTHER N | strip | upper | ansi256
+
+name = "{{name}}"
+wallpaper = "{{wallpaper}}"
+
+[alacritty]
+bg = "{{background}}"
+fg = "{{foreground}}"
+cursor = "{{accent}}"
+separator = "{{subtle}}"
+opacity = 0.90
+
+[alacritty.normal]
+red = "{{red}}"
+green = "{{green}}"
+yellow = "{{yellow}}"
+
+[alacritty.bright]
+red = "{{red | lighten 0.08}}"
+
+[polybar]
+bg = "{{background}}"
+fg = "{{foreground}}"
+primary = "{{accent}}"
+accent = "{{accent_alt}}"
+purple = "{{purple}}"
+cyan = "{{cyan}}"
+yellow = "{{yellow}}"
+
+[polybar.underline]
+color = "#00000000"
+thickness = 0

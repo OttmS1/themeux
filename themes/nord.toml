@@ -1,0 +1,29 @@
+name = "nord"
+wallpaper = "nord-bg.png"
+
+[alacritty]
+bg = "#2E3440"
+fg = "#D8DEE9"
+cursor = "#81A1C1"
+separator = "#FFFFFF"
+opacity = 0.90
+
+[alacritty.normal]
+red = "#BF616A"
+green = "#A3BE8C"
+yellow = "#EBCB8B"
+
+[alacritty.bright]
+red = "#BF616A"
+
+[polybar]
+bg = "#2E3440"
+fg = "#D8DEE9"
+primary = "#A3BE8C"
+accent = "#B48EAD"
+purple = "#5E81AC"
+cyan = "#8FBCBB"
+
+[polybar.underline]
+color = "#00000000"
+thickness = 0

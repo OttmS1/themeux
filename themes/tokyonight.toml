@@ -1,0 +1,29 @@
+name = "tokyonight"
+wallpaper = "penguin-tokyo.png"
+
+[alacritty]
+bg = "#16161e"
+fg = "#c0caf5"
+cursor = "#c0caf5"
+separator = "#c0caf5"
+opacity = 0.50
+
+[alacritty.normal]
+red = "#db4b4b"
+green = "#9ece6a"
+yellow = "#e0af68"
+
+[alacritty.bright]
+red = "#f7768e"
+
+[polybar]
+bg = "#16161e"
+fg = "#c0caf5"
+primary = "#9ece6a"
+accent = "#bb9af7"
+purple = "#3d59a1"
+cyan = "#7dcfff"
+
+[polybar.underline]
+color = "#00000000"
+thickness = 0

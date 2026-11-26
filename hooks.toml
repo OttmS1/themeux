@@ -1,0 +1,27 @@
+# themeux hooks: commands that reload programs after `themeux apply`.
+#
+# After an apply, a hook runs only when one of its `files` changed. Run
+# `themeux reload [name...]` to run them by hand, or `themeux apply --no-hooks`
+# to skip them.
+#
+#   [hooks.<name>]
+#   files   = ["pattern", ...]  optional; relative to userHome/, same rules as
+#                               themeux.ignore (no slash = match file name at any depth).
+#                               Leave out to run on every apply.
+#   when    = "shell test"      optional; hook is skipped unless this exits 0
+#   run     = "command"         required; run with bash
+#   detach  = true              optional; don't wait (for restarting daemons).
+#                               Output goes to ~/.cache/themeux/hooks.log
+#   timeout = 10                optional; seconds before a waiting hook is killed
+#
+# Hooks get $THEMEUX_THEME, $THEMEUX_DIR and $THEMEUX_CHANGED (matching changed
+# files, one per line).
+#
+# Not listed because it reloads on its own: alacritty (live_config_reload).
+
+# launch.sh kills and restarts every bar, so don't wait for it.
+[hooks.polybar]
+files = [".config/polybar/*"]
+when = "pgrep -x polybar >/dev/null"
+detach = true
+run = "~/.config/polybar/launch.sh"

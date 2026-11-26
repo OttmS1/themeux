@@ -3,7 +3,7 @@ normal = { family = "Iosevka Nerd Font Mono", style = "Regular" }
 size = 10
 
 [window]
-opacity = {{ALACRITTY_OPACITY}}
+opacity = {{alacritty.opacity}}
 decorations = "Full"
 decorations_theme_variant = "Dark"
 
@@ -11,17 +11,17 @@ decorations_theme_variant = "Dark"
 y=4
 x=4
 
-# Default colors
+
 [colors.primary]
-background = '{{ALACRITTY_BG}}'
-foreground = '{{ALACRITTY_FG}}'
+background = '{{alacritty.bg}}'
+foreground = '{{alacritty.fg}}'
 
 # Normal colors
 [colors.normal]
 black   = '#110f18'
-red     = '{{ALACRITTY_NORMAL_RED}}'
-green   = '{{ALACRITTY_NORMAL_GREEN}}'
-yellow  = '{{ALACRITTY_NORMAL_YELLOW}}'
+red     = '{{alacritty.normal.red}}'
+green   = '{{alacritty.normal.green}}'
+yellow  = '{{alacritty.normal.yellow}}'
 blue    = '#a277ff'
 magenta = '#a277ff'
 cyan    = '#61ffca'
@@ -30,8 +30,8 @@ white   = '#edecee'
 # Bright colors
 [colors.bright]
 black   = '#4d4d4d'
-red     = '{{ALACRITTY_BRIGHT_RED}}'
-green   = '{{ALACRITTY_NORMAL_GREEN}}'
+red     = '{{alacritty.bright.red}}'
+green   = '{{alacritty.normal.green}}'
 yellow  = '#ffca85'
 blue    = '#a277ff'
 magenta = '#a277ff'
@@ -43,9 +43,10 @@ text       = 'CellForeground'
 background = '#29263c'
 
 [colors.cursor]
-cursor = '{{ALACRITTY_CURSOR}}'
+cursor = '{{alacritty.cursor}}'
 
-[[keyboard.bindings]]
-key = "Return"
-mods = "Shift"
-chars = "\r"
+[keyboard]
+bindings = [
+  { key = "Space", mods = "Control|Shift", action = "None" },
+]
+
