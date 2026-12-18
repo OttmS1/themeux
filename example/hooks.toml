@@ -20,8 +20,11 @@
 # Not listed because it reloads on its own: alacritty (live_config_reload).
 
 # launch.sh kills and restarts every bar, so don't wait for it.
+# -f instead of -x because some distros (NixOS) run programs under a wrapper
+# named like .polybar-wrapped. The [p] stops the pattern matching the bash -c
+# running this check, whose own command line contains it.
 [hooks.polybar]
 files = [".config/polybar/*"]
-when = "pgrep -x polybar >/dev/null"
+when = "pgrep -f '[p]olybar' >/dev/null"
 detach = true
 run = "~/.config/polybar/launch.sh"

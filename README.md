@@ -77,9 +77,11 @@ A hook runs only when one of its `files` changed:
 ```toml
 [hooks.polybar]
 files = [".config/polybar/*"]          # same glob rules as themeux.ignore
-when = "pgrep -x polybar >/dev/null"   # optional guard
+when = "pgrep -f '[p]olybar' >/dev/null"   # optional guard
 detach = true                          # optional: don't wait
 run = "~/.config/polybar/launch.sh"
 ```
 
 Hooks receive `$THEMEUX_THEME`, `$THEMEUX_DIR` and `$THEMEUX_CHANGED`. A failing hook gets reported but doesn't fail the apply.
+
+Why not `pgrep -x polybar`? NixOS runs many programs through a wrapper, so the process is called `.polybar-wrapped` and an exact match misses it. `-f` matches the full command line instead, and the `[p]` keeps the pattern from matching the `bash -c` that runs the check. For Hyprland, `[ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]` is simpler.

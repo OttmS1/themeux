@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # themeux: apply color/style themes to config files via symlinks
 #
 # Usage:  themeux <command> [args]
