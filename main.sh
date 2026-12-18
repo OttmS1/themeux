@@ -1,27 +1,33 @@
 #!/bin/bash
-# Theme Switcher apply color/style themes to config files via symlinks
+# themeux: apply color/style themes to config files via symlinks
 #
 # Usage:  themeux <command> [args]
 #
-# Directory layout:
-#   userHome/   mirror of $HOME; files use {{table.key}} placeholder syntax
-#   themes/     one <name>.toml file per theme
-#   active/     auto-generated; do not edit by hand
-#   .stow_target symlink target set by `themeux stow-target` (default: $HOME)
+# Three locations, kept apart so themeux can update without touching user data:
+#   LIB_DIR    this script, generate.py, hooks.py, example/ (installed by make)
+#   DATA_DIR   the user's userHome/, themes/, hooks.toml, themeux.ignore
+#              ($THEMEUX_DIR, else ~/.config/themeux; may link into dotfiles)
+#   STATE_DIR  active/ (rendered files), active_theme, stow_target
 
 set -euo pipefail
 
-SCRIPT_DIR="__THEMEUX_DIR__"
-THEMES_DIR="$SCRIPT_DIR/themes"
-USER_HOME_DIR="$SCRIPT_DIR/userHome"
-ACTIVE_DIR="$SCRIPT_DIR/active"
-STOW_TARGET_FILE="$SCRIPT_DIR/.stow_target"
-ACTIVE_THEME_FILE="$SCRIPT_DIR/.active_theme"
-IGNORE_FILE="$SCRIPT_DIR/themeux.ignore"
+LIB_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+DATA_DIR="${THEMEUX_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/themeux}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/themeux"
+
+THEMES_DIR="$DATA_DIR/themes"
+USER_HOME_DIR="$DATA_DIR/userHome"
+IGNORE_FILE="$DATA_DIR/themeux.ignore"
+HOOKS_FILE="$DATA_DIR/hooks.toml"
 TEMPLATE_FILE="$THEMES_DIR/template.theme"
-GENERATOR="$SCRIPT_DIR/generate.py"
-HOOKS_FILE="$SCRIPT_DIR/hooks.toml"
-HOOK_RUNNER="$SCRIPT_DIR/hooks.py"
+
+ACTIVE_DIR="$STATE_DIR/active"
+ACTIVE_THEME_FILE="$STATE_DIR/active_theme"
+STOW_TARGET_FILE="$STATE_DIR/stow_target"
+
+GENERATOR="$LIB_DIR/generate.py"
+HOOK_RUNNER="$LIB_DIR/hooks.py"
+EXAMPLE_DIR="$LIB_DIR/example"
 
 # Template placeholders: {{name}}, {{alacritty.bg}}, {{nvim.status.normal.fg}}
 PLACEHOLDER_RE='\{\{[a-z0-9_]+(\.[a-z0-9_]+)*\}\}'
@@ -37,6 +43,11 @@ STOW_TARGET="${STOW_TARGET:-$HOME}"
 # ---------------------------------------------------------------------------
 
 die() { echo "Error: $*" >&2; exit 1; }
+
+require_data() {
+    [[ -d "$USER_HOME_DIR" && -d "$THEMES_DIR" ]] \
+        || die "No themeux data in $DATA_DIR. Run '$(basename "$0") init' or set THEMEUX_DIR."
+}
 
 # Return 0 if the relative path should be excluded per themeux.ignore.
 # Patterns without a slash are matched against the basename only.
@@ -181,6 +192,7 @@ cmd_apply() {
     # active/ with atomic renames. Files that apps watch (e.g. hyprland.lua) are
     # never missing, even briefly, and unchanged files are not touched at all.
     local staging="$ACTIVE_DIR.new"
+    mkdir -p "$STATE_DIR"
     rm -rf "$staging"
     mkdir -p "$staging" "$ACTIVE_DIR"
     trap 'rm -rf "$staging"' EXIT
@@ -248,7 +260,7 @@ cmd_apply() {
         local hook_output
         hook_output=$(printf '%s\0' "${changed_files[@]}" \
             | python3 "$HOOK_RUNNER" --hooks-file "$HOOKS_FILE" --theme "$theme_name" \
-                --dir "$SCRIPT_DIR" --changed-stdin 2>&1) \
+                --dir "$DATA_DIR" --changed-stdin 2>&1) \
             || echo "Warning: some hooks failed" >&2
         [[ -n "$hook_output" ]] && printf 'Hooks:\n%s\n' "$hook_output"
     fi
@@ -261,7 +273,7 @@ cmd_reload() {
     local theme=""
     [[ -s "$ACTIVE_THEME_FILE" ]] && theme="$(cat "$ACTIVE_THEME_FILE")"
     echo "Running hooks:"
-    python3 "$HOOK_RUNNER" --hooks-file "$HOOKS_FILE" --theme "$theme" --dir "$SCRIPT_DIR" "$@"
+    python3 "$HOOK_RUNNER" --hooks-file "$HOOKS_FILE" --theme "$theme" --dir "$DATA_DIR" "$@"
 }
 
 cmd_list() {
@@ -331,10 +343,13 @@ for table in sorted(tables):
 cmd_generate_from() {
     [[ $# -ge 1 ]] || die "No wallpaper specified. Usage: $(basename "$0") generate-from <wallpaper> [options]"
     case "$1" in -h|--help) python3 "$GENERATOR" --help; return ;; esac
-    [[ -f "$TEMPLATE_FILE" ]] || die "Template not found at $TEMPLATE_FILE"
+    require_data
+    local template="$TEMPLATE_FILE"
+    [[ -f "$template" ]] || template="$EXAMPLE_DIR/themes/template.theme"
+    [[ -f "$template" ]] || die "Template not found at $TEMPLATE_FILE"
     command -v matugen >/dev/null || die "matugen is required (pacman -S matugen)"
 
-    python3 "$GENERATOR" --template "$TEMPLATE_FILE" --themes-dir "$THEMES_DIR" "$@"
+    python3 "$GENERATOR" --template "$template" --themes-dir "$THEMES_DIR" "$@"
 }
 
 # Delete one or more themes/<name>.toml files.
@@ -411,6 +426,7 @@ cmd_stow_target() {
     [[ -s "$ACTIVE_THEME_FILE" && -d "$ACTIVE_DIR" ]] && applied=1
     (( applied )) && unlink_active
 
+    mkdir -p "$STATE_DIR"
     printf '%s\n' "$dir" > "$STOW_TARGET_FILE"
     STOW_TARGET="$dir"
 
@@ -419,6 +435,38 @@ cmd_stow_target() {
         echo "Moved symlinks to $dir."
     fi
     echo "Stow target: $dir"
+}
+
+# Set up the data directory. With a dir (e.g. inside a dotfiles repo), use it as
+# the data and link the default location to it. An empty or missing dir gets a
+# copy of example/; an existing one (dotfiles on a new machine) is left as is.
+cmd_init() {
+    local dir="${1:-$DATA_DIR}"
+    mkdir -p "$dir"
+    dir="$(realpath "$dir")"
+
+    if [[ -z "$(ls -A "$dir")" ]]; then
+        cp -r "$EXAMPLE_DIR"/. "$dir"/
+        echo "Copied example config to $dir"
+    else
+        echo "Using existing config in $dir"
+    fi
+
+    if [[ -n "${THEMEUX_DIR:-}" ]]; then
+        [[ "$dir" == "$(realpath -m "$THEMEUX_DIR")" ]] \
+            || echo "Note: THEMEUX_DIR is set to $THEMEUX_DIR, so $dir is not used until you change it."
+        return
+    fi
+    [[ "$dir" == "$(realpath -m "$DATA_DIR")" ]] && return
+    if [[ -L "$DATA_DIR" ]]; then
+        ln -sfn "$dir" "$DATA_DIR"
+    elif [[ -e "$DATA_DIR" ]]; then
+        die "$DATA_DIR already exists. Move it away, or set THEMEUX_DIR=$dir."
+    else
+        mkdir -p "$(dirname "$DATA_DIR")"
+        ln -s "$dir" "$DATA_DIR"
+    fi
+    echo "Linked $DATA_DIR -> $dir"
 }
 
 cmd_help() {
@@ -435,8 +483,10 @@ Usage: $(basename "$0") <command> [args]
   rm <theme>... [-y] [--force] delete themes
   unstow                       remove symlinks from the last apply
   stow-target [dir]            show or set the symlink target (default: \$HOME)
+  init [dir]                   set up a config dir (default: $DATA_DIR)
 
 Run '$(basename "$0") generate-from --help' for its options, palette and filters.
+Config is read from $DATA_DIR (override with THEMEUX_DIR).
 See README.md for template syntax, hooks.toml and themeux.ignore.
 EOF
 }
@@ -444,6 +494,10 @@ EOF
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
+
+case "${1:-}" in
+    apply|reload|list|scan|new-theme|rm) require_data ;;
+esac
 
 case "${1:-}" in
     apply)          shift; cmd_apply "$@" ;;
@@ -456,6 +510,7 @@ case "${1:-}" in
     rm)             shift; cmd_rm "$@" ;;
     unstow)         cmd_unstow             ;;
     stow-target)    cmd_stow_target "${2:-}" ;;
+    init)           cmd_init "${2:-}"      ;;
     help|--help|-h) cmd_help               ;;
     *)              cmd_help; exit 1       ;;
 esac

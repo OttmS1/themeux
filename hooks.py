@@ -17,7 +17,7 @@ every apply. After `apply`, a hook runs only if one of its files changed;
 
 Hooks get these environment variables:
     THEMEUX_THEME    name of the applied theme
-    THEMEUX_DIR      the dotfiles repo
+    THEMEUX_DIR      the themeux config dir (userHome/, themes/, ...)
     THEMEUX_CHANGED  matching changed files, one per line (relative to userHome/)
 """
 import argparse
