@@ -28,7 +28,7 @@ themeux.ignore         globs (relative to userHome/) to skip
 active/                rendered configs (git-ignored)
 ```
 
-`themeux apply <theme>` replaces each `{{table.key}}` with the value at that dotted path in the theme file. It renders into a staging directory and moves only changed files into `active/` with atomic renames, so apps watching a config never see it missing. Then it symlinks `$HOME` (or `STOW_TARGET`) into `active/`, removes files whose templates are gone or ignored, and runs hooks for the files that changed.
+`themeux apply <theme>` replaces each `{{table.key}}` with the value at that dotted path in the theme file. It renders into a staging directory and moves only changed files into `active/` with atomic renames, so apps watching a config never see it missing. Then it symlinks the stow target (`$HOME` unless changed with `stow-target`) into `active/`, removes files whose templates are gone or ignored, and runs hooks for the files that changed.
 
 Template and theme:
 
@@ -54,6 +54,7 @@ themeux new-theme <name>             create a theme stub with every placeholder
 themeux generate-from <image> [--name N] [--mode dark|light] [--force] [--print]
 themeux rm <theme>... [-y]           delete themes
 themeux unstow                       remove symlinks from the last apply
+themeux stow-target [dir]            show or set the symlink target (default: $HOME)
 ```
 
 `generate-from` has matugen pull a palette from the image and fills the expressions in `themes/template.theme`, which can use filters like `{{ red | lighten 0.08 }}` or `{{ green | mix background 0.8 }}`. See `themeux generate-from --help` for palette names and filters.
@@ -71,7 +72,3 @@ run = "~/.config/polybar/launch.sh"
 ```
 
 Hooks receive `$THEMEUX_THEME`, `$THEMEUX_DIR` and `$THEMEUX_CHANGED`. A failing hook gets reported but doesn't fail the apply.
-
-## Config
-
-Set `STOW_TARGET=/some/path` in `config` to symlink somewhere other than `$HOME`. Environment variables override `config`.

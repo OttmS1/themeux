@@ -7,7 +7,7 @@
 #   userHome/   — mirror of $HOME; files use {{table.key}} placeholder syntax
 #   themes/     — one <name>.toml file per theme
 #   active/     — auto-generated; do not edit by hand
-#   config      — optional settings (e.g. STOW_TARGET)
+#   .stow_target — symlink target set by `themeux stow-target` (default: $HOME)
 
 set -euo pipefail
 
@@ -15,7 +15,7 @@ SCRIPT_DIR="__THEMEUX_DIR__"
 THEMES_DIR="$SCRIPT_DIR/themes"
 USER_HOME_DIR="$SCRIPT_DIR/userHome"
 ACTIVE_DIR="$SCRIPT_DIR/active"
-CONFIG_FILE="$SCRIPT_DIR/config"
+STOW_TARGET_FILE="$SCRIPT_DIR/.stow_target"
 ACTIVE_THEME_FILE="$SCRIPT_DIR/.active_theme"
 IGNORE_FILE="$SCRIPT_DIR/themeux.ignore"
 TEMPLATE_FILE="$THEMES_DIR/template.theme"
@@ -26,10 +26,10 @@ HOOK_RUNNER="$SCRIPT_DIR/hooks.py"
 # Template placeholders: {{name}}, {{alacritty.bg}}, {{nvim.status.normal.fg}}
 PLACEHOLDER_RE='\{\{[a-z0-9_]+(\.[a-z0-9_]+)*\}\}'
 
-# Load user config first; environment variables set before invoking the script take precedence
-[[ -f "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
-
-# Fall back to $HOME if config (or env) did not set STOW_TARGET
+# Symlink target: $STOW_TARGET from the environment, else the saved one, else $HOME
+if [[ -z "${STOW_TARGET:-}" && -s "$STOW_TARGET_FILE" ]]; then
+    STOW_TARGET="$(<"$STOW_TARGET_FILE")"
+fi
 STOW_TARGET="${STOW_TARGET:-$HOME}"
 
 # ---------------------------------------------------------------------------
@@ -395,6 +395,31 @@ cmd_unstow() {
     echo "Removed symlinks from $STOW_TARGET."
 }
 
+# Show or change where symlinks are placed. If a theme is applied, its links
+# move from the old target to the new one.
+cmd_stow_target() {
+    local dir="${1:-}"
+    if [[ -z "$dir" ]]; then
+        echo "$STOW_TARGET"
+        return
+    fi
+    [[ -d "$dir" ]] || die "Not a directory: $dir"
+    dir="$(realpath "$dir")"
+
+    local applied=0
+    [[ -s "$ACTIVE_THEME_FILE" && -d "$ACTIVE_DIR" ]] && applied=1
+    (( applied )) && unlink_active
+
+    printf '%s\n' "$dir" > "$STOW_TARGET_FILE"
+    STOW_TARGET="$dir"
+
+    if (( applied )); then
+        link_active
+        echo "Moved symlinks to $dir."
+    fi
+    echo "Stow target: $dir"
+}
+
 cmd_help() {
     cat <<EOF
 Usage: $(basename "$0") <command> [args]
@@ -423,6 +448,9 @@ Commands:
                     Delete theme files (asks first; -y skips the prompt,
                     --force allows deleting the active theme)
   unstow            Remove symlinks placed by the last apply
+  stow-target [dir] Show or set where symlinks are placed (default: \$HOME).
+                    Moves existing links. \$STOW_TARGET in the environment
+                    overrides the saved value.
 
 Template syntax (in userHome files):
   Use {{table.key}} where a theme value should be inserted, using the
@@ -454,9 +482,6 @@ Hooks (./hooks.toml):
     run   = "tmux source-file ~/.config/tmux/tmux.conf"
   Optional: detach = true (don't wait), timeout = 10 (seconds). See hooks.toml.
 
-Configuration (./config):
-  STOW_TARGET   Directory where symlinks are placed (default: \$HOME)
-
 Ignore file (./themeux.ignore):
   List patterns (one per line) for files in userHome/ to skip.
   Patterns without a slash match the filename at any depth.
@@ -479,6 +504,7 @@ case "${1:-}" in
     generate-from)  shift; cmd_generate_from "$@" ;;
     rm)             shift; cmd_rm "$@" ;;
     unstow)         cmd_unstow             ;;
+    stow-target)    cmd_stow_target "${2:-}" ;;
     help|--help|-h) cmd_help               ;;
     *)              cmd_help; exit 1       ;;
 esac

@@ -2,3 +2,4 @@
 active/
 active.new/
 .active_theme
+.stow_target
