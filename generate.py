@@ -123,7 +123,7 @@ def run_matugen(wallpaper, mode, scheme, prefer, contrast):
     try:
         out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
     except FileNotFoundError:
-        die("matugen not found; install it (pacman -S matugen)")
+        die("package matugen not found")
     except subprocess.CalledProcessError as e:
         die(f"matugen failed:\n{e.stderr.strip()}")
     data = json.loads(out)

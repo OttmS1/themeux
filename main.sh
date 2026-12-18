@@ -1,13 +1,13 @@
 #!/bin/bash
-# Theme Switcher — apply color/style themes to config files via symlinks
+# Theme Switcher apply color/style themes to config files via symlinks
 #
 # Usage:  themeux <command> [args]
 #
 # Directory layout:
-#   userHome/   — mirror of $HOME; files use {{table.key}} placeholder syntax
-#   themes/     — one <name>.toml file per theme
-#   active/     — auto-generated; do not edit by hand
-#   .stow_target — symlink target set by `themeux stow-target` (default: $HOME)
+#   userHome/   mirror of $HOME; files use {{table.key}} placeholder syntax
+#   themes/     one <name>.toml file per theme
+#   active/     auto-generated; do not edit by hand
+#   .stow_target symlink target set by `themeux stow-target` (default: $HOME)
 
 set -euo pipefail
 
@@ -100,7 +100,7 @@ unlink_active() {
 
 # Load a TOML theme file into a named associative array, flattening nested
 # tables into dotted keys:  [alacritty.normal] red = "#f00"  ->  alacritty.normal.red
-# Parsing is done by python3's built-in tomllib (Python 3.11+).
+# Parsing is done by python3's tomllib.
 read -r -d '' TOML_FLATTEN <<'PY' || true
 import sys, tomllib
 
@@ -330,6 +330,7 @@ for table in sorted(tables):
 # fills in the {{ expressions }} in themes/template.theme (see generate.py).
 cmd_generate_from() {
     [[ $# -ge 1 ]] || die "No wallpaper specified. Usage: $(basename "$0") generate-from <wallpaper> [options]"
+    case "$1" in -h|--help) python3 "$GENERATOR" --help; return ;; esac
     [[ -f "$TEMPLATE_FILE" ]] || die "Template not found at $TEMPLATE_FILE"
     command -v matugen >/dev/null || die "matugen is required (pacman -S matugen)"
 
@@ -424,69 +425,19 @@ cmd_help() {
     cat <<EOF
 Usage: $(basename "$0") <command> [args]
 
-Commands:
-  apply <theme> [--no-hooks]
-                    Substitute theme values into userHome templates, symlink them,
-                    then run hooks for programs whose files changed
-  reload [hook...]  Run hooks from hooks.toml now (all, or the named ones)
-  list              List available themes
-  status            Show the currently active theme
-  scan              List all {{placeholders}} used across userHome templates
-  new-theme <name>  Create a scaffolded .toml theme from userHome variables
-  generate-from <wallpaper> [options]
-                    Generate themes/<name>.toml from a wallpaper using matugen
-                    and themes/template.theme. Options:
-                      --name NAME      theme name (default: wallpaper filename)
-                      --mode MODE      dark (default) or light
-                      --scheme TYPE    matugen scheme, e.g. scheme-vibrant,
-                                       scheme-content (default: scheme-tonal-spot)
-                      --prefer P       saturation (default), darkness, lightness, ...
-                      --contrast N     -1 to 1
-                      --force          overwrite an existing theme
-                      --print          print palette + theme, write nothing
-  rm <theme>... [-y] [--force]
-                    Delete theme files (asks first; -y skips the prompt,
-                    --force allows deleting the active theme)
-  unstow            Remove symlinks placed by the last apply
-  stow-target [dir] Show or set where symlinks are placed (default: \$HOME).
-                    Moves existing links. \$STOW_TARGET in the environment
-                    overrides the saved value.
+  apply <theme> [--no-hooks]   render templates, link them, run hooks
+  reload [hook...]             run all hooks, or the named ones
+  list                         list themes
+  status                       show the active theme
+  scan                         list placeholders used in userHome/
+  new-theme <name>             create a theme stub with every placeholder
+  generate-from <image> [...]  build a theme from a wallpaper with matugen
+  rm <theme>... [-y] [--force] delete themes
+  unstow                       remove symlinks from the last apply
+  stow-target [dir]            show or set the symlink target (default: \$HOME)
 
-Template syntax (in userHome files):
-  Use {{table.key}} where a theme value should be inserted, using the
-  dotted path of the key in the theme's TOML file. Names must match
-  [a-z0-9_.]+ (e.g. {{alacritty.bg}}, {{nvim.status.normal.fg}}).
-
-Theme file format (themes/<name>.toml), standard TOML:
-  name = "nord"            # -> {{name}}
-
-  [alacritty]
-  bg = "#2E3440"           # -> {{alacritty.bg}}
-  opacity = 0.90           # -> {{alacritty.opacity}}
-
-  [nvim.status]
-  normal = { fg = "#2E3440", bg = "#81A1C1" }   # -> {{nvim.status.normal.fg}}
-
-Theme template (themes/template.theme):
-  A theme file whose values use {{ palette_name | filter args }}, e.g.
-    bg = "{{background}}"
-    accent_shimmer = "{{accent | lighten 0.12}}"
-    user = {{foreground | ansi256}}
-  Run '$(basename "$0") generate-from --help' for the full palette and filters.
-
-Hooks (./hooks.toml):
-  Commands that reload programs after apply, e.g.
-    [hooks.tmux]
-    files = [".config/tmux/*"]           # run when these generated files change
-    when  = "tmux has-session"           # optional; skip unless this succeeds
-    run   = "tmux source-file ~/.config/tmux/tmux.conf"
-  Optional: detach = true (don't wait), timeout = 10 (seconds). See hooks.toml.
-
-Ignore file (./themeux.ignore):
-  List patterns (one per line) for files in userHome/ to skip.
-  Patterns without a slash match the filename at any depth.
-  Patterns with a slash match the full path relative to userHome/.
-  Lines starting with # are comments.
+Run '$(basename "$0") generate-from --help' for its options, palette and filters.
+See README.md for template syntax, hooks.toml and themeux.ignore.
 EOF
 }
 
